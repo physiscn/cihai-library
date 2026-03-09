@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>万卷 - 搜索</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.544.0/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --background-color: #f8f5f0;
+            --card-background: #ffffff;
+        }
+        body {
+            background-color: var(--background-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .result-item {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .result-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4a5568;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2">
+                <i data-lucide="book-open" class="w-6 h-6 text-gray-700"></i>
+                <span class="text-xl font-bold text-gray-800">万卷</span>
+            </a>
+            <a href="index.html" class="text-gray-600 hover:text-gray-900">
+                返回书架
+            </a>
+        </div>
+    </nav>
+
+    <!-- 搜索框 -->
+    <div class="max-w-2xl mx-auto px-4 py-8">
+        <div class="relative">
+            <input 
+                type="text" 
+                id="search-input" 
+                placeholder="搜索书名、作者、出版社..." 
+                class="w-full px-5 py-4 pl-14 rounded-xl border border-gray-200 text-lg focus:outline-none focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
+            >
+            <i data-lucide="search" class="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5"></i>
+            <button 
+                id="search-btn"
+                class="absolute right-3 top-1/2 -translate-y-1/2 bg-gray-700 text-white px-5 py-2 rounded-lg hover:bg-gray-800 transition"
+            >
+                搜索
+            </button>
+        </div>
+    </div>
+
+    <!-- 结果区域 -->
+    <div class="max-w-4xl mx-auto px-4 pb-12">
+        <!-- 加载中 -->
+        <div id="loading" class="flex justify-center py-12" style="display: none;">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- 搜索结果 -->
+        <div id="results" class="space-y-4">
+            <!-- 空状态 -->
+            <div id="empty-state" class="text-center py-12">
+                <i data-lucide="search" class="w-16 h-16 mx-auto text-gray-300 mb-4"></i>
+                <p class="text-gray-500 text-lg">输入关键词搜索书籍</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const API_BASE = '';
+        let searchResults = [];
+
+        // Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        // 搜索
+        async function performSearch(query) {
+            if (!query.trim()) return;
+
+            document.getElementById('loading').style.display = 'flex';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('results').innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}`);
+                searchResults = await response.json();
+
+                document.getElementById('loading').style.display = 'none';
+
+                if (searchResults.length === 0) {
+                    document.getElementById('results').innerHTML = `
+                        <div class="text-center py-12">
+                            <i data-lucide="file-x" class="w-16 h-16 mx-auto text-gray-300 mb-4"></i>
+                            <p class="text-gray-500 text-lg">未找到与"${query}"相关的书籍</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                // 渲染结果
+                document.getElementById('results').innerHTML = `
+                    <p class="text-gray-500 mb-4">找到 ${searchResults.length} 个结果</p>
+                    <div class="space-y-4">
+                        ${searchResults.map(book => `
+                            <a href="reader.html?id=${book.id}" class="result-item flex gap-4 bg-white p-4 rounded-xl shadow-sm block">
+                                <div class="w-16 h-24 bg-gradient-to-br from-gray-600 to-gray-800 rounded-lg flex-shrink-0 flex items-center justify-center">
+                                    ${book.cover ? 
+                                        `<img src="${book.cover}" class="w-full h-full object-cover rounded-lg">` :
+                                        `<i data-lucide="book-open" class="w-8 h-8 text-white/50"></i>`
+                                    }
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h3 class="font-semibold text-gray-900 text-lg mb-1">${book.title}</h3>
+                                    <p class="text-sm text-gray-500 mb-1">${book.author || '未知作者'}</p>
+                                    <p class="text-sm text-gray-400">${book.publisher || ''}</p>
+                                    ${book.content ? `<p class="text-sm text-gray-600 mt-2 line-clamp-2">${book.content}</p>` : ''}
+                                </div>
+                            </a>
+                        `).join('')}
+                    </div>
+                `;
+                lucide.createIcons();
+
+            } catch (error) {
+                console.error('搜索失败:', error);
+                document.getElementById('loading').style.display = 'none';
+                showToast('搜索失败，请确保后端服务已启动');
+            }
+        }
+
+        // 绑定搜索事件
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+
+        searchBtn.addEventListener('click', () => performSearch(searchInput.value));
+        
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performSearch(searchInput.value);
+        });
+
+        // 检查 URL 参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const query = urlParams.get('q');
+        if (query) {
+            searchInput.value = query;
+            performSearch(query);
+        }
+    </script>
+</body>
+</html>

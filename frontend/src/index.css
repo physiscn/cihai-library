@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 阅读器样式 */
+.reader-content {
+  @apply max-w-2xl mx-auto px-4;
+}
+
+/* EPUB 阅读器主题 */
+.theme-white {
+  --bg-color: #ffffff;
+  --text-color: #333333;
+}
+
+.theme-sepia {
+  --bg-color: #f8f1e3;
+  --text-color: #5c4b37;
+}
+
+.theme-dark {
+  --bg-color: #1a1a2e;
+  --text-color: #e0e0e0;
+}
+
+/* 响应式字体大小 */
+.text-sm-reader {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.text-md-reader {
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.text-lg-reader {
+  font-size: 22px;
+  line-height: 1.8;
+}
+
+.text-xl-reader {
+  font-size: 26px;
+  line-height: 1.8;
+}

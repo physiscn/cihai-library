@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>万卷 - 辞海万卷，阅尽经典</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.544.0/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a5568;
+            --secondary-color: #a0aec0;
+            --background-color: #f8f5f0;
+            --card-background: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+        }
+        body {
+            background-color: var(--background-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .book-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .book-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.1);
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2">
+                <i data-lucide="book-open" class="w-8 h-8 text-gray-700"></i>
+                <span class="text-2xl font-bold text-gray-800">万卷</span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="search.html" class="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                    <span>搜索</span>
+                </a>
+                <button id="import-button" class="flex items-center gap-2 bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>导入书籍</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 标题 -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">我的书架</h1>
+            <p class="text-gray-500">辞海万卷，阅尽经典</p>
+        </div>
+
+        <!-- 加载状态 -->
+        <div id="loading" class="flex justify-center py-20">
+            <div class="loading-spinner"></div>
+        </div>
+
+        <!-- 书籍网格 -->
+        <div id="bookshelf" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6" style="display: none;">
+        </div>
+
+        <!-- 空状态 -->
+        <div id="empty-state" class="text-center py-20" style="display: none;">
+            <i data-lucide="library" class="w-20 h-20 mx-auto text-gray-300 mb-4"></i>
+            <p class="text-xl text-gray-500 mb-2">书架空空如也</p>
+            <p class="text-gray-400">点击右上角"导入书籍"开始你的阅读之旅</p>
+        </div>
+    </main>
+
+    <!-- Toast 提示 -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // 初始化 Lucide 图标
+        lucide.createIcons();
+
+        const API_BASE = '';
+
+        // 显示 Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 加载书籍列表
+        async function loadBooks() {
+            try {
+                const response = await fetch(`${API_BASE}/api/books`);
+                const data = await response.json();
+                
+                const books = data.books || [];
+                const bookshelf = document.getElementById('bookshelf');
+                const emptyState = document.getElementById('empty-state');
+                const loading = document.getElementById('loading');
+                
+                loading.style.display = 'none';
+                
+                if (books.length === 0) {
+                    emptyState.style.display = 'block';
+                    return;
+                }
+                
+                bookshelf.style.display = 'grid';
+                bookshelf.innerHTML = books.map(book => `
+                    <a href="reader.html?id=${book.id}" class="book-card block bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md">
+                        <div class="aspect-[3/4] bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center">
+                            ${book.cover ? 
+                                `<img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover">` :
+                                `<i data-lucide="book-open" class="w-16 h-16 text-white/50"></i>`
+                            }
+                        </div>
+                        <div class="p-3">
+                            <h3 class="font-semibold text-gray-900 text-sm line-clamp-2 mb-1">${book.title}</h3>
+                            <p class="text-xs text-gray-500 line-clamp-1">${book.author || '未知作者'}</p>
+                        </div>
+                    </a>
+                `).join('');
+                
+                lucide.createIcons();
+            } catch (error) {
+                console.error('加载书籍失败:', error);
+                showToast('加载书籍失败，请确保后端服务已启动');
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // 导入书籍
+        document.getElementById('import-button').addEventListener('click', async () => {
+            try {
+                const response = await fetch(`${API_BASE}/api/books/import`, { method: 'POST' });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showToast(`成功导入 ${data.imported || 0} 本书`);
+                    loadBooks();
+                } else {
+                    showToast(data.detail || '导入失败');
+                }
+            } catch (error) {
+                console.error('导入失败:', error);
+                showToast('导入失败，请确保后端服务已启动');
+            }
+        });
+
+        // 页面加载
+        loadBooks();
+    </script>
+</body>
+</html>
